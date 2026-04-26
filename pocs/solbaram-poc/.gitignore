@@ -1,0 +1,56 @@
+# Unity 표준 .gitignore
+
+# 에디터 캐시 및 빌드 결과물 (크고 재생성 가능)
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+
+# 메모리 캡처 및 기타 Unity 임시 파일
+/[Mm]emory[Cc]aptures/
+
+# 에셋 번들 빌드 결과 (있는 경우)
+/[Aa]sset[Bb]undles/
+
+# WebGL 빌드 폴더
+/Build/WebGL/
+
+# APK / AAB 빌드 파일
+*.apk
+*.aab
+
+# Visual Studio / Rider 솔루션 파일 (Unity 자동 생성)
+*.csproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+
+# Rider IDE 설정
+.idea/
+
+# VSCode IDE 설정
+.vscode/
+
+# macOS 메타데이터
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Thumbnails
+Thumbs.db
+
+# 저장 파일 (로컬 테스트용 - 버전 관리 불필요)
+save.json
