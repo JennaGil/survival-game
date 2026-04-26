@@ -1,78 +1,64 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'core/building_manager.dart';
-import 'core/resource_manager.dart';
+import 'core/affection_manager.dart';
+import 'core/score_manager.dart';
 import 'screens/boot_screen.dart';
-import 'screens/village_screen.dart';
-import 'screens/yutnori_screen.dart';
+import 'screens/tteok_minigame_screen.dart';
+import 'screens/village_menu_screen.dart';
+import 'theme/app_theme.dart';
 
 /// 앱 루트.
 ///
-/// - [MultiProvider] 로 [ResourceManager], [BuildingManager] 를 전역 등록
-///   (= Spring `@Configuration` 의 `@Bean` 모음).
-/// - 라우트 3종: `/` = Boot, `/village` = 마을, `/yutnori` = 윷놀이.
-/// - 테마: 따뜻한 크림 색조 (#F5E6C8) — 단순귀엽심플 톤.
+/// PoC v2 (`02a-poc-gdd.md` 기준):
+/// - 자원·시설 Provider 제거
+/// - ScoreManager + AffectionManager 만 등록
+/// - 라우트 3종: `/` Boot / `/village` 마을 메뉴 / `/tteok` 떡 만들기
+/// - 화면 전환은 ux-motif.md §3.3 INTERACTION_SCREEN_FADE 적용 (FadeTransition)
 class SolbaramApp extends StatelessWidget {
   const SolbaramApp({super.key});
-
-  static const Color kCreamBackground = Color(0xFFF5E6C8);
-  static const Color kAccentBrown = Color(0xFF8B5A2B);
-  static const Color kAccentRed = Color(0xFFC0392B);
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
-        // 1. ResourceManager — Timer.periodic 으로 1초마다 자원 누적.
-        ChangeNotifierProvider<ResourceManager>(
-          create: (_) => ResourceManager()..start(),
+        // 1. ScoreManager — 점수·완료 미니게임 누적.
+        ChangeNotifierProvider<ScoreManager>(
+          create: (_) => ScoreManager(),
         ),
-        // 2. BuildingManager — ResourceManager 의존. ProxyProvider 로 주입.
-        ChangeNotifierProxyProvider<ResourceManager, BuildingManager>(
-          create: (ctx) => BuildingManager(ctx.read<ResourceManager>()),
-          // ResourceManager 는 단일 싱글턴이므로 update 시 prev 재사용.
-          update: (ctx, rm, prev) => prev ?? BuildingManager(rm),
+        // 2. AffectionManager — ScoreManager 의존. ProxyProvider 로 주입.
+        ChangeNotifierProxyProvider<ScoreManager, AffectionManager>(
+          create: (ctx) => AffectionManager(ctx.read<ScoreManager>()),
+          update: (ctx, sm, prev) => prev ?? AffectionManager(sm),
         ),
       ],
       child: MaterialApp(
         title: '솔바람골',
         debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          useMaterial3: true,
-          scaffoldBackgroundColor: kCreamBackground,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: kAccentBrown,
-            brightness: Brightness.light,
-            surface: kCreamBackground,
-          ),
-          appBarTheme: const AppBarTheme(
-            backgroundColor: kAccentBrown,
-            foregroundColor: Colors.white,
-            centerTitle: true,
-          ),
-          elevatedButtonTheme: ElevatedButtonThemeData(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: kAccentRed,
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
-              ),
-            ),
-          ),
-          textTheme: const TextTheme(
-            bodyMedium: TextStyle(fontSize: 16),
-            titleLarge: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-        ),
+        theme: AppTheme.buildTheme(),
+        // 라우팅: PageRouteBuilder 로 fade transition 적용.
+        onGenerateRoute: _onGenerateRoute,
         initialRoute: '/',
-        routes: {
-          '/': (ctx) => const BootScreen(),
-          '/village': (ctx) => const VillageScreen(),
-          '/yutnori': (ctx) => const YutnoriScreen(),
-        },
       ),
+    );
+  }
+
+  Route<dynamic>? _onGenerateRoute(RouteSettings settings) {
+    final builder = switch (settings.name) {
+      '/' => (BuildContext _) => const BootScreen(),
+      '/village' => (BuildContext _) => const VillageMenuScreen(),
+      '/tteok' => (BuildContext _) => const TteokMinigameScreen(),
+      _ => null,
+    };
+    if (builder == null) return null;
+    return PageRouteBuilder(
+      settings: settings,
+      // ux-motif.md §3.3 — 0.5초 fade.
+      transitionDuration: const Duration(milliseconds: 400),
+      reverseTransitionDuration: const Duration(milliseconds: 250),
+      pageBuilder: (ctx, _, __) => builder(ctx),
+      transitionsBuilder: (_, animation, __, child) =>
+          FadeTransition(opacity: animation, child: child),
     );
   }
 }

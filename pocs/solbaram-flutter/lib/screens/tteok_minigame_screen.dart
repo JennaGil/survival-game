@@ -29,8 +29,7 @@ class TteokMinigameScreen extends StatefulWidget {
 
 enum _Judgement { perfect, good, miss }
 
-class _TteokMinigameScreenState extends State<TteokMinigameScreen>
-    with SingleTickerProviderStateMixin {
+class _TteokMinigameScreenState extends State<TteokMinigameScreen> {
   // -------- 박자 설정 --------
   static const int _maxBeats = 12; // 최대 박자 수 (떡 100% 채우는 데 필요한 상한)
   static const double _bpmStart = 100.0;
@@ -46,7 +45,6 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
   static const double _gainMiss = 0.03;
 
   // -------- runtime state --------
-  late final Ticker? _placeholderTicker; // not used
   Timer? _frameTimer;
   Stopwatch? _clock;
 
@@ -67,10 +65,12 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
 
   /// 콤보 카운터.
   int _comboPerfect = 0;
-  int _starsEarned = 0;
   int _perfectCount = 0;
   int _goodCount = 0;
   int _missCount = 0;
+
+  /// 판정 텍스트 ID (판정마다 증가) — TweenAnimationBuilder 가 새 위젯으로 보고 다시 애니메이션.
+  int _judgementTick = 0;
 
   /// 떡쇠 표정.
   DokkaebiExpression _dokkaebiExpression = DokkaebiExpression.idle;
@@ -90,7 +90,6 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
   @override
   void initState() {
     super.initState();
-    _placeholderTicker = null;
     // 짧은 인사 후 박자 시작.
     _showBubble('어이쌰! 같이 떡 만들어볼까?', durationMs: 1800);
     Future<void>.delayed(const Duration(milliseconds: 1200), _startGame);
@@ -103,7 +102,9 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
     _currentBeatDurationSec = 60.0 / _bpmStart;
     _currentBeatTapped = false;
     _beatIndex = 0;
-    _dokkaebiExpression = DokkaebiExpression.focus;
+    setState(() {
+      _dokkaebiExpression = DokkaebiExpression.focus;
+    });
 
     // ~60Hz frame loop. 박자 phase 계산 + 표정 update.
     _frameTimer = Timer.periodic(
@@ -177,7 +178,6 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
         _perfectCount += 1;
         _dokkaebiExpression = DokkaebiExpression.win;
         if (_comboPerfect >= 3 && _comboPerfect % 3 == 0) {
-          _starsEarned = (_starsEarned + 1).clamp(0, 3);
           _showBubble('와~ 끝내준다!', durationMs: 900);
         }
         break;
@@ -195,6 +195,7 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
         break;
     }
     _lastJudgement = j;
+    _judgementTick += 1;
     _judgementHideTimer?.cancel();
     _judgementHideTimer = Timer(const Duration(milliseconds: 600), () {
       if (!mounted) return;
@@ -237,7 +238,6 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
     final scoreEarned = stars * 100 + _perfectCount * 10;
 
     setState(() {
-      _starsEarned = stars;
       _dokkaebiExpression = stars >= 2
           ? DokkaebiExpression.win
           : DokkaebiExpression.idle;
@@ -286,7 +286,6 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
       _beatIndex = 0;
       _progress = 0.0;
       _comboPerfect = 0;
-      _starsEarned = 0;
       _perfectCount = 0;
       _goodCount = 0;
       _missCount = 0;
@@ -298,7 +297,6 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
     });
     Future<void>.delayed(const Duration(milliseconds: 800), () {
       if (!mounted) return;
-      _showBubble('', durationMs: 0);
       _startGame();
     });
   }
@@ -318,14 +316,26 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // 화면 어디든 탭 = 떡 메. (한 탭 원칙)
-      body: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _onTap(),
-        child: SafeArea(
-          child: Stack(
-            children: [
-              _buildMainColumn(context),
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 배경 sprite (missing 시 cream color fallback).
+          Image.asset(
+            'assets/backgrounds/tteok_stage.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) =>
+                Container(color: const Color(0xFFF5E6C8)),
+          ),
+          // 가독성 overlay.
+          Container(color: const Color(0xFFFFF8EC).withOpacity(0.55)),
+          // 화면 어디든 탭 = 떡 메. (한 탭 원칙)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapDown: (_) => _onTap(),
+            child: SafeArea(
+              child: Stack(
+                children: [
+                  _buildMainColumn(context),
               // 우상단 일시정지 버튼.
               Positioned(
                 top: 8,
@@ -356,13 +366,18 @@ class _TteokMinigameScreenState extends State<TteokMinigameScreen>
                   top: 80,
                   left: 0,
                   right: 0,
-                  child: _JudgementText(j: _lastJudgement!),
+                  child: _JudgementText(
+                    key: ValueKey('judgement-$_judgementTick'),
+                    j: _lastJudgement!,
+                  ),
                 ),
               // 일시정지 오버레이.
               if (_paused) _buildPausedOverlay(context),
             ],
           ),
         ),
+      ),
+        ],
       ),
     );
   }
@@ -483,7 +498,7 @@ class _MiniBubble extends StatelessWidget {
 }
 
 class _JudgementText extends StatelessWidget {
-  const _JudgementText({required this.j});
+  const _JudgementText({super.key, required this.j});
   final _Judgement j;
 
   @override
@@ -500,7 +515,6 @@ class _JudgementText extends StatelessWidget {
     };
     return Center(
       child: TweenAnimationBuilder<double>(
-        key: ValueKey(text + DateTime.now().millisecondsSinceEpoch.toString()),
         tween: Tween(begin: 0.6, end: 1.0),
         duration: const Duration(milliseconds: 220),
         curve: Curves.elasticOut,

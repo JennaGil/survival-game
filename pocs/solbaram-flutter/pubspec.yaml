@@ -1,7 +1,7 @@
 name: solbaram_flutter
-description: 솔바람골 PoC - 한국 도깨비 마을 idle game
+description: 솔바람골 PoC v2 - 도깨비 미니게임 컬렉션 (떡 만들기)
 publish_to: 'none'
-version: 0.1.0
+version: 0.2.0
 
 environment:
   sdk: ^3.4.0
@@ -20,3 +20,28 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+  # ----- 폰트 -----
+  # Pretendard 적용. 사용자가 직접 download (`docs/tech/poc-runbook.md` 참조).
+  # 폰트 파일이 없어도 앱은 정상 실행됨 — 시스템 fallback 으로 표시.
+  # 적용 시 아래 fonts: 블록 주석을 풀고 `assets/fonts/Pretendard-Regular.otf`
+  # 와 `Pretendard-Bold.otf` 두 파일을 배치하세요.
+  #
+  # fonts:
+  #   - family: Pretendard
+  #     fonts:
+  #       - asset: assets/fonts/Pretendard-Regular.otf
+  #         weight: 400
+  #       - asset: assets/fonts/Pretendard-Bold.otf
+  #         weight: 700
+
+  # ----- 에셋 -----
+  # 떡쇠 sprite 4종 — assets/sprites/dokkaebi/{idle,focus,win,lose}.png
+  # 배경 2종 — assets/backgrounds/{village_solbaram,tteok_stage}.png
+  # SFX 7종 — assets/sfx/{tap_tok,tteok_kung,...}.mp3
+  # 모든 폴더가 비어 있어도 앱은 정상 실행됨 (sprite 는 SVG fallback,
+  # 배경은 단색 fallback, SFX 는 try-catch 로 무시).
+  assets:
+    - assets/sprites/dokkaebi/
+    - assets/backgrounds/
+    - assets/sfx/

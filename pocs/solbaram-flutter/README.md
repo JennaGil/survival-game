@@ -1,11 +1,14 @@
-# solbaram-flutter (PoC)
+# solbaram-flutter (PoC v2)
 
-> 솔바람골 - 한국 도깨비 마을 키우기 idle 게임 PoC (Flutter).
-> Phase 2 PoC. **검증 가능성**이 목표 — 완성도 X.
+> 솔바람골 - 도깨비 미니게임 컬렉션 PoC (Flutter).
+> Phase 2 PoC v2. 장르 재정의 (방치 → 미니게임 컬렉션) 후 첫 빌드.
+> **검증 가능성**이 목표 — 완성도 X.
 
 ## 검증 대상 (3 pillar 중 2개)
-1. **방치형 성장 루프**: 자원(도토리·신목재) 자동 누적 + 시설(도토리밭·신나무숲) 업그레이드.
-2. **미니게임 변주**: 윷놀이 1종 (탭 1회 = 윷 던지기, 20칸 트랙 1바퀴 → 식량 보너스).
+
+1. **쉬운 조작** — 떡 만들기 = 화면 어디든 탭 1회. 한 탭 원칙 준수.
+2. **미니게임 변주** — 떡쇠 박자 게임 (`MINI_TTEOK`) 1종 + 떡쇠 표정 4종 charm 채널.
+3. (방치형 성장은 PoC v2 에서 의도적으로 약화 — 점수·도감만)
 
 ## 빠른 실행 (가장 빠른 iteration)
 
@@ -17,59 +20,102 @@ flutter run -d chrome
 
 - 첫 실행 ~10~30초, 이후 hot reload `r` 키 0.5초.
 - Flutter SDK 미설치 시: `brew install --cask flutter` → `flutter doctor`.
-- 자세한 단계: [`docs/tech/poc-runbook.md`](../../docs/tech/poc-runbook.md).
+- 자세한 단계 + AI sprite 생성 + 폰트 다운로드: [`docs/tech/poc-runbook.md`](../../docs/tech/poc-runbook.md).
+
+## 사용자 다음 단계 (체크리스트)
+
+| 우선순위 | 작업 | 시간 | 효과 |
+|--------|------|------|------|
+| 1 (선택) | 떡쇠 sprite 4장 생성 | 1~3시간 | SVG fallback → 일러스트 (V-04 측정 정확도 ↑) |
+| 2 (선택) | Pretendard 폰트 다운로드 | 5분 | 시스템 폰트 → 게임 폰트 |
+| 3 (필수) | `flutter run -d chrome` | 30초 | PoC 동작 확인 |
+
+폰트·sprite 가 없어도 PoC 는 정상 실행됩니다.
+
+### sprite 생성 (옵션)
+
+`docs/design/03-character-ux/ai-image-prompts.md` §1 의 4개 prompt 를 그대로 복붙해 MJ / SD / DALL-E 3 에 입력. 같은 seed (`42`) 권장.
+출력 PNG 4장을 `assets/sprites/dokkaebi/{idle,focus,win,lose}.png` 로 저장 → `flutter run` 재실행.
+자세한 절차: `assets/sprites/dokkaebi/_README.md`.
+
+### 폰트 다운로드 (옵션)
+
+https://github.com/orioncactus/pretendard/releases → `Pretendard-Regular.otf` / `Pretendard-Bold.otf` 를 `assets/fonts/` 에 저장 → `pubspec.yaml` 의 `fonts:` 블록 주석 해제 → `flutter pub get` → hot restart `R`.
+자세한 절차: `assets/fonts/_README.md`.
 
 ## 프로젝트 구조
 
 ```
 solbaram-flutter/
-├── pubspec.yaml                  ← provider + shared_preferences
-├── analysis_options.yaml         ← flutter_lints
+├── pubspec.yaml              ← provider + shared_preferences + 폰트·assets 자리
+├── analysis_options.yaml     ← flutter_lints
 ├── lib/
-│   ├── main.dart                 ← runApp()
-│   ├── app.dart                  ← MaterialApp + MultiProvider + 라우트
-│   ├── core/                     ← service 계층 (ChangeNotifier)
-│   │   ├── resource_manager.dart
-│   │   ├── building_manager.dart
-│   │   └── save_manager.dart
-│   ├── data/                     ← 모델·enum·카탈로그
-│   │   ├── resource_type.dart
-│   │   ├── building_data.dart
-│   │   └── game_save_data.dart
-│   ├── screens/                  ← 화면 단위 widget
-│   │   ├── boot_screen.dart      ← 저장 로드 + 오프라인 정산
-│   │   ├── village_screen.dart   ← 메인 마을 (HUD + 시설)
-│   │   └── yutnori_screen.dart   ← 윷놀이 미니게임
-│   ├── widgets/                  ← 재사용 widget
-│   │   ├── resource_hud.dart
-│   │   ├── building_card.dart
-│   │   └── yutnori_board.dart
+│   ├── main.dart             ← runApp()
+│   ├── app.dart              ← MaterialApp + MultiProvider + fade transition 라우트
+│   ├── theme/
+│   │   └── app_theme.dart    ← UX 토큰 (색 5 + 보조 3, Pretendard, ThemeData)
+│   ├── core/
+│   │   ├── score_manager.dart      ← 점수·완료 미니게임·호감도 (ChangeNotifier)
+│   │   ├── affection_manager.dart  ← 떡쇠 호감도 → 인사 대사 변주
+│   │   └── save_manager.dart       ← shared_preferences 래퍼 (재활용)
+│   ├── data/
+│   │   ├── score_data.dart         ← 직렬화 (totalScore + completed + affection)
+│   │   └── minigame_meta.dart      ← 미니게임 카탈로그 (available / coming_soon)
+│   ├── screens/
+│   │   ├── boot_screen.dart            ← 저장 로드 → 마을로 (오프라인 정산 X)
+│   │   ├── village_menu_screen.dart    ← 마을 = 미니게임 메뉴
+│   │   └── tteok_minigame_screen.dart  ← 떡 만들기 박자 게임
+│   ├── widgets/
+│   │   ├── dokkaebi_character.dart  ← 표정 4종 (sprite or SVG fallback)
+│   │   ├── tteok_progress_bar.dart  ← 떡 완성도 진행 바
+│   │   └── beat_indicator.dart      ← 박자 가이드 (수축 링)
 │   └── utils/
-│       └── time_utils.dart
-└── test/                         ← (PoC v1 미구현)
+│       └── time_utils.dart          ← Unix timestamp (재활용)
+└── assets/
+    ├── sprites/dokkaebi/
+    │   └── _README.md       ← sprite 채우는 방법 (사용자 가이드)
+    ├── sfx/
+    │   └── _README.md       ← SFX 채우는 방법 (PoC 단계 미사용)
+    └── fonts/
+        └── _README.md       ← Pretendard 다운로드 가이드
 ```
 
-## 동작 확인 체크리스트
+## 동작 확인 체크리스트 (PoC 검증 항목 매핑)
 
-- [ ] BootScreen 진입 시 로딩 인디케이터 잠시 표시 후 VillageScreen 으로 전환.
-- [ ] 도토리·신목재 수치가 1초마다 자동 증가 (시설 레벨 1+ 일 때).
-- [ ] 도토리밭/신나무숲 카드의 "업그레이드" 버튼 → 자원 충분하면 레벨 +1, 부족하면 비활성화.
-- [ ] 시설 레벨 업 → 해당 자원의 초당 생산률 증가 (HUD 의 `+N/s` 표시 갱신).
-- [ ] "윷놀이 가기" 버튼 → YutnoriScreen 진입.
-- [ ] "윷 던지기" 탭 → 도/개/걸/윷/모 결과, 말이 트랙에서 이동, 윷·모면 한 번 더.
-- [ ] 트랙 1바퀴 (20칸) 완주 → "식량 +100" 보상 다이얼로그 + 마을 복귀.
-- [ ] 앱 재시작 후에도 자원·시설 레벨 유지 (shared_preferences 저장).
-- [ ] 5분 이상 닫고 재실행 → 오프라인 보상 누적 확인 (BootScreen 다이얼로그).
+| 단계 | 체크 | 매핑 검증 항목 |
+|------|------|---------------|
+| BootScreen | [ ] '솔바람골' 타이틀 + 로딩 인디케이터 잠시 표시 후 마을로 자동 전환 | — |
+| VillageMenu | [ ] 떡쇠 캐릭터 + 말풍선 (호감도 따라 다른 인사) | V-04 |
+| VillageMenu | [ ] 미니게임 카드 3개 — 떡 만들기 (활성) + "곧 추가" 2개 (비활성) | V-02 메타 이해도 |
+| VillageMenu | [ ] 점수·호감도·떡 만든 횟수 stat strip 표시 | — |
+| 떡 만들기 진입 | [ ] 카드 탭 → 페이드 전환 (0.4초) → 박자 게임 진입 < 1초 | V-02 |
+| 떡 만들기 | [ ] 떡쇠 인사 말풍선 후 박자 시작 | V-04 |
+| 떡 만들기 | [ ] 박자 링이 외→내로 수축. 가운데 zone (gold ring) 도달 시 탭 = Perfect | V-05 한 탭 |
+| 떡 만들기 | [ ] 화면 어디든 탭 (button 아님) → 떡 메 한 번 | V-05 |
+| 떡 만들기 | [ ] 진행 바가 Perfect/Good/Miss 따라 +12/+8/+3% 누적 | — |
+| 떡 만들기 | [ ] Perfect 시 떡쇠 win 표정 + 콤보 카운터, Miss 시 lose 표정 + 땀방울 | V-04 |
+| 떡 만들기 | [ ] 진행도 100% or 12박자 도달 시 결과 다이얼로그 | V-03 세션 길이 |
+| 결과 화면 | [ ] 별 1~3 elasticOut 으로 등장 + "+N 점" + "한 판 더" 버튼 | V-06 재플레이 |
+| 결과 화면 | [ ] "한 판 더" 누르면 같은 화면에서 즉시 재시작 | V-06 |
+| 결과 화면 | [ ] "마을로" → 마을 메뉴에 호감도 +1, 떡 만든 횟수 +1 반영 | — |
+| 저장 | [ ] 앱 재시작 후에도 점수·호감도·도감 유지 | — |
+| 저장 | [ ] AppBar 의 새로고침 → "초기화" 다이얼로그 → 모두 리셋 | (디버그) |
 
-## PoC 한계
+## PoC 한계 (의도적 제약)
 
-[`docs/tech/02-architecture.md`](../../docs/tech/02-architecture.md) 8장 PoC 한계 표 참조.
-요약: 서버 없음 / 단말 1대 로컬 저장 / placeholder 색상 블록 (스프라이트 X) / 영웅·BM·동맹·푸시 모두 미구현.
+[`docs/tech/02-architecture.md`](../../docs/tech/02-architecture.md) 8장 PoC 한계 표 참조. v2 추가:
+- 미니게임: 떡 만들기 1종 — 본 게임은 5종+ (까치 심부름·장승 수문장 등)
+- 떡쇠 sprite: SVG fallback 또는 사용자 직접 생성 — 본 게임은 일관성 LoRA 또는 외주
+- SFX: 미도입 (`audioplayers` plugin 없음) — 본 게임은 도입
+- BGM: 미도입 — 본 게임은 대금 기반 (`ux-motif.md` §4.1)
+- 캐릭터: 떡쇠 1명 — 본 게임은 까치·장승 등 추가
+- 박자 zone 폭: 0.20s / 0.40s 시작값 — 사용자 테스트 후 튜닝 (`tteok-pounding.md` §7)
 
 ## 정식 빌드 시 재검토 항목
 
-1. `lib/data/building_data.dart` 의 `kBuildingCatalog` — PoC 는 2종만, 정식은 7종 + 마을 회관 상한 적용.
-2. `lib/core/resource_manager.dart` 의 자원 cap (현재 100,000 고정) — 시설/영웅 레벨에 따른 동적 cap 계산 필요.
-3. `lib/core/save_manager.dart` 의 저장 시점 — 현재 lifecycle paused + 시설 업그레이드 때만. 30초 주기 auto-save 추가 권장.
-4. `lib/screens/yutnori_screen.dart` 의 가중치 랜덤 — 정식은 윷 4개 독립 던지기 (등 개수 = 결과) 로 통계적으로 정확하게.
-5. 1초 tick 의 `notifyListeners()` 가 widget 트리 전체를 재빌드 — 정식은 `Selector` 로 부분 watch 최적화.
+1. `lib/screens/tteok_minigame_screen.dart` 의 박자 zone 폭 → V-01 사용자 테스트 후 튜닝
+2. `lib/screens/tteok_minigame_screen.dart` 의 BPM 100~140 → 너무 빠르면 80~120 으로 조정
+3. `lib/widgets/dokkaebi_character.dart` SVG fallback → 정식은 일러 sprite 또는 Spine animation
+4. `audioplayers` plugin 도입 + SFX 재생 — `ux-motif.md` §4.2 카탈로그 7종
+5. `lib/core/save_manager.dart` 의 단말 로컬 저장 → 클라우드 저장 (Firebase) — Phase 5
+6. 한국어 폰트 web fallback — Pretendard 적용 후에도 첫 로드 시 □ 표시 가능, NotoSansKR backup

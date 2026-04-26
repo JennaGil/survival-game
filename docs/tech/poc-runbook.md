@@ -1,11 +1,12 @@
-# PoC Runbook — 솔바람골 (Flutter)
+# PoC Runbook — 솔바람골 (Flutter PoC v2)
 
-> 작성일 2026-04-26 (Flutter 전환 후 전면 재작성) / 대상: Flutter 를 처음 사용하는 백엔드 개발자
+> 작성일 2026-04-26 v2 / 대상: Flutter 를 처음 사용하는 백엔드 개발자
 >
-> **이전 Unity 기반 runbook 폐기.** 현재 PoC 는 Flutter 3.x + Dart 3.x.
-> 한 명령어 (`flutter run -d chrome`) 로 브라우저에서 즉시 확인 가능.
+> **v1 (자원·시설·윷놀이) runbook 폐기.** 현재 PoC v2 = 떡 만들기 + 떡쇠 캐릭터.
+> Flutter 3.x + Dart 3.x. 한 명령어 (`flutter run -d chrome`) 로 브라우저에서 즉시 확인 가능.
 >
 > 이 문서대로 따라하면 약 30분 안에 PoC 게임이 화면에서 돌아갑니다.
+> AI sprite 생성·폰트 다운로드는 옵션 — sprite 없어도 SVG fallback 으로 정상 동작.
 
 ---
 
@@ -79,8 +80,6 @@ flutter doctor
 - Android 빌드를 하려면 6단계 (Android Studio + SDK) 만 추가하면 됨.
 - `[✗] Xcode` — iOS 용. **현재 Android 전용이므로 무시**.
 
-자세한 옵션 비교는 `03-poc-workflow.md` 참조.
-
 ---
 
 ## 2. 1단계 — 프로젝트 폴더 진입
@@ -97,14 +96,19 @@ pocs/solbaram-flutter/
 ├── analysis_options.yaml
 ├── README.md
 ├── .gitignore
-└── lib/
-    ├── main.dart
-    ├── app.dart
-    ├── core/      (resource·building·save manager)
-    ├── data/      (resource_type·building_data·game_save_data)
-    ├── screens/   (boot·village·yutnori)
-    ├── widgets/   (resource_hud·building_card·yutnori_board)
-    └── utils/     (time_utils)
+├── lib/
+│   ├── main.dart
+│   ├── app.dart
+│   ├── theme/        (app_theme — UX 토큰)
+│   ├── core/         (score_manager·affection_manager·save_manager)
+│   ├── data/         (score_data·minigame_meta)
+│   ├── screens/      (boot·village_menu·tteok_minigame)
+│   ├── widgets/      (dokkaebi_character·tteok_progress_bar·beat_indicator)
+│   └── utils/        (time_utils)
+└── assets/
+    ├── sprites/dokkaebi/   (4 PNG 자리 — 비어 있어도 SVG fallback)
+    ├── sfx/                (7 SFX 자리 — PoC v2 미사용)
+    └── fonts/              (Pretendard otf 자리)
 ```
 
 ---
@@ -129,8 +133,7 @@ flutter pub get
 flutter create . --project-name solbaram_flutter --org com.kwonjen --platforms=android,web
 ```
 
-- 기존 `lib/`, `pubspec.yaml` 은 보존됨.
-- `--platforms=android,web` 으로 PoC 에 필요한 플랫폼만 생성.
+- 기존 `lib/`, `pubspec.yaml`, `assets/` 은 보존됨.
 - 이후 다시 `flutter pub get`.
 
 ---
@@ -142,9 +145,10 @@ flutter run -d chrome
 ```
 
 - 첫 빌드 ~10~30초 → Chrome 자동 실행 → PoC 화면 표시.
+- **sprite 가 없어도 정상 실행됩니다** — SVG-style 도형 fallback 으로 떡쇠 표시.
 - 실행 중 터미널 단축키:
   - `r` = hot reload (state 보존, UI 만 갱신, 0.5초)
-  - `R` = hot restart (state 초기화, 1~2초)
+  - `R` = hot restart (state 초기화, asset 변화 반영, 1~2초)
   - `q` = 종료
   - `h` = 단축키 도움말
 
@@ -155,66 +159,143 @@ flutter run -d chrome
 | `Chrome not found` | `flutter config --enable-web` 1회 실행 후 재시도. |
 | `pub get` 실패 (`Could not find package`) | 인터넷 확인. `flutter clean && flutter pub get` 재시도. |
 | `flutter doctor` 빨간 X 만 가득 | 1-3 절 참조해서 항목별 해결. Chrome 만 있으면 본 단계 진행 가능. |
-| 한국어가 □ 로 표시 | web build 의 한국어 fallback 폰트 미스. PoC 는 무시 가능. 정식 빌드 시 NotoSansKR 추가. |
+| 한국어가 □ 로 표시 | Pretendard 미설치 시. 5단계 참조. |
 
 ---
 
-## 5. 4단계 — 동작 확인 체크리스트
+## 5. 4단계 (옵션) — 떡쇠 sprite 4장 생성
 
-브라우저에서 PoC 가 떴을 때 다음 항목을 확인하세요:
+> **스킵 가능** — sprite 없으면 SVG fallback 으로 표시. PoC 1차 사용자 테스트는 SVG 만으로도 V-04 측정 가능.
 
-### 5-1. 부팅 화면
-- [ ] '솔바람골' 타이틀 + 로딩 인디케이터 잠시 표시.
-- [ ] 1~2초 후 자동으로 마을 화면으로 전환.
+### 5-1. AI 이미지 prompt 로 생성 (1순위)
 
-### 5-2. 자원 자동 누적 (방치형 성장 검증)
-- [ ] 화면 상단 HUD 에 도토리·신목재 표시 (현재량 / cap, +N/s).
-- [ ] **1초마다 양쪽 자원이 +1 씩 자동 증가** (시설 레벨 1 기본).
-- [ ] HUD 아래 시설 카드 2개 (도토리밭, 신나무숲) 표시.
+`docs/design/03-character-ux/ai-image-prompts.md` §1 의 4개 prompt 를 그대로 복붙해서 사용.
 
-### 5-3. 시설 업그레이드
-- [ ] 자원이 30 이상 모이면 다른 시설의 "업그레이드" 버튼 활성화.
-- [ ] 업그레이드 시 해당 자원 차감 + 시설 레벨 +1 + 생산률 (+N/s) 증가.
-- [ ] 최대 레벨 (3) 도달 시 버튼이 "최대 레벨" 로 비활성화.
+**도구별 추천**:
+- **Midjourney** (유료, 가장 일관성 ↑): prompt 뒤에 `--ar 1:1 --niji 6 --stylize 250 --seed 42` 추가
+- **Stable Diffusion WebUI** (로컬 무료): `Anything V5` / `MeinaMix` 모델 + 같은 seed
+- **DALL-E 3** (ChatGPT 유료): Negative prompt 미지원이므로 Positive 끝에 "Avoid: dark, scary, evil, fangs..." 추가
+- **Flux** (Replicate 등): 일반 prompt 호환
 
-### 5-4. 윷놀이 미니게임 (변주 검증)
-- [ ] "윷놀이 한판" 버튼 → 윷놀이 화면 진입.
-- [ ] "윷 던지기" 탭 → 도/개/걸/윷/모 결과 표시 + 빨간 말이 트랙에서 이동.
-- [ ] 윷·모면 "한 번 더 던지세요" 안내.
-- [ ] 트랙 20칸 1바퀴 완주 → "도토리 +100 획득!" 다이얼로그 → 마을 복귀.
-- [ ] 마을 HUD 에 도토리 +100 반영됨.
+**절차**:
+1. prompt §1.1 (`EXPR_IDLE`) 입력 → 4~6장 생성 → 가장 일관된 1장 선택 → seed 값 기록
+2. prompt §1.2 (`EXPR_FOCUS`) 입력 + 같은 seed → 같은 캐릭터 다른 표정 1장
+3. §1.3 (`EXPR_WIN`) / §1.4 (`EXPR_LOSE`) 동일 워크플로
+4. 4장 모두 같은 캐릭터인지 눈으로 확인 — 색·뿔·비율 일관 (어긋나면 재생성)
+5. 배경 제거 (https://remove.bg / https://photoroom.com) → transparent PNG
+6. `assets/sprites/dokkaebi/idle.png` / `focus.png` / `win.png` / `lose.png` 로 저장
+7. `flutter run -d chrome` 실행 중이면 hot restart `R` (hot reload `r` 만으로는 asset 변화 미반영)
 
-### 5-5. 저장·복원·오프라인
-- [ ] AppBar 의 새로고침 버튼 → "초기화" 시 자원·시설 모두 리셋.
-- [ ] 브라우저 탭 닫고 다시 `flutter run -d chrome` → 자원·시설 레벨 유지.
-- [ ] 5분 이상 닫고 재실행 → BootScreen 에서 "솔바람 소식" 다이얼로그로 오프라인 보상 표시.
+### 5-2. itch.io / OpenGameArt fallback
+
+`docs/design/03-character-ux/free-asset-recommendations.md` §1.1 검색어 참조. 도깨비 직접 매칭은 드물어 chibi base + 색 변환 + SVG 뿔 overlay 워크플로 권장.
+
+### 5-3. SVG fallback (그림 0% — 자동)
+
+폴더가 비어 있으면 `lib/widgets/dokkaebi_character.dart` 의 `_DokkaebiPainter` 가 도형으로 떡쇠를 그립니다. PoC 1차는 이 fallback 으로 충분.
 
 ---
 
-## 6. 5단계 — 코드 수정 → hot reload
+## 6. 5단계 (옵션) — Pretendard 폰트 다운로드
+
+> **스킵 가능** — 폰트 없으면 시스템 fallback. 한국어 표시는 정상이나 게임 톤이 약해짐.
+
+### 절차
+
+1. https://github.com/orioncactus/pretendard/releases 에서 최신 release zip 다운로드
+2. 압축 해제 → `Pretendard-Regular.otf` / `Pretendard-Bold.otf` 두 파일을 `assets/fonts/` 에 복사
+3. `pubspec.yaml` 의 `fonts:` 블록 주석 해제:
+
+   ```yaml
+   fonts:
+     - family: Pretendard
+       fonts:
+         - asset: assets/fonts/Pretendard-Regular.otf
+           weight: 400
+         - asset: assets/fonts/Pretendard-Bold.otf
+           weight: 700
+   ```
+
+4. `flutter pub get` → hot restart `R`
+
+### 라이선스
+
+SIL Open Font License 1.1 — 상업 이용·재배포 자유 ✅
+
+---
+
+## 7. 6단계 — 동작 확인 체크리스트
+
+브라우저에서 PoC 가 떴을 때 다음 항목을 확인하세요.
+
+### 7-1. 부팅 화면
+- [ ] '솔바람골' + '도깨비 미니게임 컬렉션' 타이틀 + 로딩 인디케이터 잠시 표시.
+- [ ] 1초 이내 자동으로 마을 메뉴 화면으로 fade transition.
+
+### 7-2. 마을 메뉴 (V-02 메타 이해도)
+- [ ] 떡쇠 캐릭터 + 말풍선 ("어이쌰! 같이 떡 만들어볼까?") 표시.
+- [ ] 총점 / 떡쇠 호감도 / 떡 만든 횟수 stat strip 표시.
+- [ ] 미니게임 카드 3개:
+  - **떡 만들기** (활성, 🍡 아이콘 + 재생 버튼)
+  - **까치 심부름** (비활성, 🔒 + "곧 추가됩니다")
+  - **장승 수문장** (비활성, 🔒 + "곧 추가됩니다")
+- [ ] V-02 검증: "마을 = 미니게임 메뉴" 가 자명한가? 첫 진입 후 30초 안에 떡 만들기 카드 탭에 도달하는가?
+
+### 7-3. 떡 만들기 화면 (V-01 fun, V-05 한 탭)
+- [ ] 마을에서 떡 만들기 카드 탭 → fade transition (0.4초) → 박자 게임 진입.
+- [ ] 떡쇠 focus 표정 + 인사 말풍선 잠시 표시.
+- [ ] 화면 중앙 박자 indicator (gold target ring + navy 수축 ring) 표시.
+- [ ] 진행 바 (떡 완성도) 가 화면 상단에 0% 부터 표시.
+- [ ] **화면 어디든 탭** (버튼 아님) → 떡 메 한 번 (한 탭 원칙).
+- [ ] V-05 검증: 탭 외 입력 (드래그·멀티터치) 요청이 0인가?
+
+### 7-4. 박자 판정 (V-01 fun)
+- [ ] 박자 도착 ±0.2s 안 탭 = `Perfect!` 텍스트 + 떡쇠 `EXPR_WIN` 표정 + 진행도 +12%.
+- [ ] ±0.4s 안 = `Good` + 떡쇠 `EXPR_FOCUS` + +8%.
+- [ ] 그 외 = `Miss` + 떡쇠 `EXPR_LOSE` (땀방울 표시) + +3%.
+- [ ] Perfect 3 콤보 시 콤보 카운터 + 별 1개 획득 + 떡쇠 "와~ 끝내준다!" 말풍선.
+- [ ] BPM 100 → 140 점진 가속 (8~12 박자에 걸쳐).
+
+### 7-5. 결과 화면 (V-04 charm, V-06 재플레이)
+- [ ] 진행도 100% 또는 12박자 도달 시 다이얼로그.
+- [ ] 떡쇠 `EXPR_WIN` + 떡 이모지 표시.
+- [ ] 별 1~3개가 elasticOut 으로 차례 등장 (Perfect 비율 70% 이상 = 3, 40% 이상 = 2, 미만 = 1).
+- [ ] "+N 점" + Perfect/Good/Miss 카운트 + "떡쇠 호감도 +1" 표시.
+- [ ] "한 판 더" 버튼 → 같은 화면에서 즉시 재시작 (V-06 재플레이 fun).
+- [ ] "마을로" 버튼 → 마을 메뉴로 페이드 복귀.
+- [ ] 마을 메뉴의 stat strip 에 점수·호감도·횟수 모두 +반영.
+
+### 7-6. 세션 길이 (V-03)
+- [ ] 1판 60~120초 안에 끝나는가? (BPM 100 시작, 12박자 → 약 7~10초 박자 + 진입·결과 포함 30~60초)
+- [ ] 99p ≤ 180초?
+
+### 7-7. 저장·복원
+- [ ] 한 판 완료 후 브라우저 새로고침 → 마을 메뉴에 점수·호감도·횟수 유지.
+- [ ] AppBar 새로고침 아이콘 → "초기화" 다이얼로그 → 모두 리셋.
+
+---
+
+## 8. 7단계 — 코드 수정 → hot reload
 
 `flutter run -d chrome` 이 실행 중인 상태에서:
 
-1. VSCode 에서 `lib/data/building_data.dart` 의 `productionByLevel` 값 변경 (예: `[0, 1, 3, 6]` → `[0, 5, 10, 20]`).
+1. VSCode 에서 `lib/screens/tteok_minigame_screen.dart` 의 `_perfectWindow` (현재 0.20) 을 0.30 으로 변경.
 2. `Cmd+S` 로 저장.
-3. 터미널에서 `r` 키 입력 (자동 reload 가 안 되는 경우).
-4. **0.5~1초 후** Chrome 화면에서 자원 증가 속도 변화 확인.
-
-> VSCode + Flutter 확장 설치 시 `Cmd+S` 만으로 자동 hot reload. 별도 `r` 입력 불필요.
+3. 터미널에서 `r` 키 입력 (자동 reload 안 되는 경우).
+4. **0.5~1초 후** Chrome 화면에서 박자 zone 폭 변화 확인.
 
 ### 단축키 cheatsheet
 
-```bash
-r            # hot reload
-R            # hot restart
+```
+r            # hot reload (코드 변경 반영, asset 미반영)
+R            # hot restart (asset 변화 반영, state 초기화)
 p            # widget 트리 표시 토글 (디버그)
-o            # iOS/Android 모드 전환 (시뮬)
 q            # 종료
 ```
 
 ---
 
-## 7. 6단계 — Android 실기기 (USB)
+## 9. 8단계 — Android 실기기 (USB)
 
 ### 사전 요구
 - Android 폰 + USB 케이블 (데이터 전송 가능).
@@ -248,40 +329,24 @@ cd /Users/kwonjen/projects/idle-survival-game/pocs/solbaram-flutter
 flutter devices
 ```
 
-**예상**:
-```
-SM_S921N (mobile)  • R5CT70xxxxx        • android-arm64
-Chrome (web)       • chrome             • web-javascript
-```
-
 ```bash
-flutter run -d R5CT70xxxxx
+flutter run -d <device-id>
 # 또는 그냥
 flutter run
 # 메뉴에서 폰 선택
 ```
 
 - 첫 빌드 ~1~2분, 이후 hot reload 1~2초.
-- USB 분리 후에도 폰 앱 아이콘으로 실행 가능 (단 hot reload 는 USB 연결 중에만).
-
-### 트러블슈팅
-
-| 증상 | 해결 |
-|------|------|
-| `flutter devices` 에 폰 미표시 | USB 케이블 데이터 전송 가능한지 확인 / 폰 알림 패널에서 "USB 사용 용도 → 파일 전송" 선택 / `adb devices` 직접 실행해 unauthorized 시 폰에서 디버깅 허용 |
-| `INSTALL_FAILED_USER_RESTRICTED` | Galaxy 의 "USB 디버깅(보안 설정)" ON |
-| `Gradle build failed` 첫 빌드 | 첫 빌드는 의존성 다운로드로 5~10분 가능. 인내. |
 
 ---
 
-## 8. 7단계 — APK 빌드 (베타·시연)
+## 10. 9단계 — APK 빌드 (베타·시연)
 
 ### Debug APK
 ```bash
 flutter build apk --debug
 ```
 - 출력: `build/app/outputs/flutter-apk/app-debug.apk`
-- 즉시 sideload 가능. 서명 키 불필요.
 
 ### Release APK (베타·시연 권장)
 ```bash
@@ -289,111 +354,103 @@ flutter build apk --release
 ```
 - 출력: `build/app/outputs/flutter-apk/app-release.apk`
 - 빌드 시간 ~3~5분 (첫 빌드).
-- 임시 debug 키로 서명 (Play Store 업로드 X, sideload OK).
 
 ### sideload (본인 폰)
 
-**옵션 A — adb**:
 ```bash
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
-**옵션 B — 파일 공유**:
-1. APK 를 카카오톡 "나에게" / Google Drive 등으로 폰 전송.
-2. 폰 파일 매니저에서 APK 탭.
-3. "출처를 알 수 없는 앱" 허용.
-
-### 트러블슈팅
-
-| 증상 | 해결 |
-|------|------|
-| `Execution failed for task ':app:lintVitalRelease'` | `android/app/build.gradle` 에 `lintOptions { checkReleaseBuilds false }` 추가 (PoC 한정) |
-| APK 크기 ~50MB | 정상. Flutter engine 자체 ~15MB. AAB (`flutter build appbundle`) 로 Play 업로드 시 자동 split → ~20MB |
+또는 카카오톡 "나에게" / Google Drive 로 폰 전송 → 폰 파일 매니저에서 APK 탭 → "출처를 알 수 없는 앱" 허용.
 
 ---
 
-## 9. 자주 발생하는 문제 종합
+## 11. PoC 검증 항목 매핑 (V-01 ~ V-06)
+
+`docs/design/02a-poc-gdd.md` §6 검증 항목과 PoC 빌드 동작 매핑.
+
+| ID | 검증 목표 | PoC 코드 위치 | 측정 방법 |
+|----|----------|-------------|----------|
+| V-01 | 떡 만들기 1판 fun | `lib/screens/tteok_minigame_screen.dart` 전체 | 사용자 테스트 5~10명 직후 5점 척도 설문 |
+| V-02 | 마을 = 미니게임 메뉴 자연 학습 | `lib/screens/village_menu_screen.dart` (카드 + 자물쇠 placeholder) | 화면 녹화 / 첫 진입 30초 내 떡 만들기 도달률 |
+| V-03 | 1판 60~120초 cap | `tteok_minigame_screen.dart` `_maxBeats=12` + BPM 100~140 | 인게임 타이머 로그 (현 단계 stopwatch 만, log 추가는 backlog) |
+| V-04 | 떡쇠 표정 = 보상 채널 | `lib/widgets/dokkaebi_character.dart` 4표정 + `tteok_minigame_screen` 표정 swap | 사용자 인터뷰 "표정 변화가 좋았다" |
+| V-05 | 한 탭 원칙 | `tteok_minigame_screen.dart` `GestureDetector onTapDown` (화면 어디든) | 입력 이벤트 로그 (PoC 단계 미구현 — 인터뷰로 대체) |
+| V-06 | 1판 후 재플레이 의향 | `_ResultDialog` 의 "한 판 더" 버튼 + 즉시 재시작 | 사용자 테스트 직후 행동 관찰 + 설문 |
+
+---
+
+## 12. 자주 발생하는 문제
 
 ### "Chrome 안 떠요"
-- `flutter config --enable-web` 1회 실행 → `flutter run -d chrome` 재시도.
-- Chrome 미설치 시: `brew install --cask google-chrome`.
+- `flutter config --enable-web` 1회 실행 → 재시도.
+- Chrome 미설치: `brew install --cask google-chrome`.
 
-### "`flutter pub get` 실패 (Could not find package)"
-- 인터넷 확인.
-- `flutter clean` → `flutter pub get` 재시도.
-- pubspec.yaml 의 `dependencies` 섹션 띄어쓰기 (YAML 들여쓰기 2칸).
+### "sprite 가 안 보여요" (떡쇠가 도형으로 표시)
+- 정상. PoC v2 의 의도된 동작 — sprite 가 없으면 SVG fallback.
+- 일러스트 sprite 원하면 5단계 참조.
 
-### "`flutter doctor` 빨간 X / 노란 ! 가득"
-- Chrome 빠른 iterate (1~5 단계) 만 할 거면 `[✓] Chrome` 까지로도 OK.
-- Android 빌드 (6~7 단계) 가 목적이면 `[✓] Android toolchain` 까지 만들기 → 7-1 절 참조.
-- iOS 관련 `[✗] Xcode` 는 무시 (Android 전용).
-
-### "Android device 인식 안 됨"
-- USB 케이블 데이터 전송 가능한지 (충전 전용 X).
-- 폰 알림에서 "USB 사용 용도 → 파일 전송" 선택.
-- `adb devices` 직접 실행해 `unauthorized` 면 폰에서 디버깅 허용 다이얼로그 다시 확인.
-- Galaxy 는 "USB 디버깅(보안 설정)" 도 추가로 ON.
+### "한국어가 □ 로 표시"
+- web build fallback 폰트 미스. 6단계 (Pretendard 다운로드) 참조.
+- PoC 1차에선 무시 가능 (사용자 테스트 자체에는 영향 없음).
 
 ### "Hot reload 가 안 돼요"
-- 터미널에 `q` 입력 후 다시 `flutter run`.
-- `R` (대문자) 로 hot restart 시도.
-- VSCode 재시작.
-
-### "한국어가 □ 사각형으로 표시"
-- web build 의 fallback 폰트 이슈. PoC 한정 무시 가능.
-- 정식 빌드 시 `assets/fonts/NotoSansKR-Regular.ttf` 추가 + `pubspec.yaml` `flutter.fonts` 등록.
+- asset 변화는 hot reload `r` 미반영. hot restart `R` 사용.
+- 그래도 안 되면 `q` → `flutter run -d chrome` 재실행.
 
 ---
 
-## 10. 일상 iteration 권장 흐름
+## 13. 일상 iteration 권장 흐름
 
 ```
 [평일 개발]
 flutter run -d chrome 켜둔 채로
   → VSCode 에서 lib/ 코드 수정 → Cmd+S → 0.5초 후 화면 갱신
+  → 박자 zone 폭·BPM·진행도 증가량 등 magic number 수정 후 즉시 체감
   → 만족하면 git commit
 
 [주말 / 마일스톤]
 flutter run -d <폰>  ← 실기기로 1시간 정도 직접 플레이
-  → 터치 반응·세션 길이·배터리 체감
-  → 발견된 이슈 GitHub Issues / docs/tech/_reviews/ 기록
+  → 터치 반응·세션 길이·V-04 표정 charm 체감
+  → 발견된 이슈 docs/tech/_reviews/ 기록
 
 [2주마다 / GDD iterate]
 flutter build apk --release
-  → 본인 + 지인 1~2명 폰 sideload
-  → 사용자 테스트 (GDD 8.1 검증 항목)
-  → GDD v0 → v1 업데이트 인풋
+  → 본인 + 지인 5~10명 폰 sideload
+  → 사용자 테스트 (V-01~V-06 측정)
+  → GDD v1 → v2 업데이트 인풋
 ```
 
 ---
 
-## 11. 다음 작업 (PoC 검증 후)
+## 14. 다음 작업 (PoC v2 검증 후)
 
-1. **사용자 테스트**: 5~10명에게 APK 전달, GDD 8.1 의 8개 검증 항목 측정.
-2. **GDD v0 → v1**: 측정 결과로 미확정 항목 결정 (`docs/design/02-gdd-v0.md` 메모 참조).
-3. **아트 디렉션**: Phase 3 진입, placeholder 색상 블록 → SD 캐릭터 스프라이트 (`flame` 패키지 도입 검토).
-4. **미니게임 추가**: 윷놀이 외 4종 (제기차기·떡 만들기·강강술래·씨름) 순차 구현.
+1. **사용자 테스트**: 5~10명에게 APK 전달, V-01~V-06 측정.
+2. **튜닝**: 박자 zone 폭 / BPM / 진행도 증가량 — V-01 결과 기반.
+3. **sprite 일관성**: V-04 결과 기반 — 부족하면 LoRA 학습 또는 외주.
+4. **미니게임 추가**: 까치 심부름 / 장승 수문장 등 (`02b-full-gdd-backlog.md`).
+5. **SFX 도입**: `audioplayers` plugin + `ux-motif.md` §4.2 카탈로그.
 
 ---
 
 ## 메모
 
-### PoC 한계 (의도적 제약)
-- 자원: 2종 (도토리·신목재) — 정식은 4종.
-- 시설: 2종 (도토리밭·신나무숲), 최대 레벨 3 — 정식은 7종, 최대 레벨 10.
-- 미니게임: 윷놀이 1종 — 정식은 5종.
-- 캐릭터: placeholder 색상 블록 — 정식은 SD 스프라이트.
-- 네트워크·서버: 없음 (단말 1대 로컬 저장).
-- 광고·결제·푸시: 없음.
-- 다국어: 한국어 hardcode.
+### PoC v2 한계 (의도적 제약)
+- 미니게임: 떡 만들기 1종 — 정식은 5종+
+- 캐릭터: 떡쇠 1명 (sprite or SVG) — 정식은 일러 + 까치·장승 추가
+- 자원·시설·영웅·동맹 시스템: **없음** (장르 재정의)
+- BGM·SFX: 미도입 (PoC 후 결정)
+- 다국어: 한국어 hardcode
+- 광고·결제·푸시: 없음
+- 네트워크·서버: 없음 (단말 1대 로컬 저장)
 
 ### 본 빌드 시 재검토 항목
-- `lib/data/building_data.dart` 의 `kBuildingCatalog` 7종 확장 + 마을 회관 상한 적용.
-- `lib/core/resource_manager.dart` 의 자원 cap (현재 100,000 고정) → 시설/영웅 레벨 기반 동적 cap.
-- `lib/core/save_manager.dart` 의 단말 로컬 저장 → 클라우드 저장 + 위변조 방지 (Phase 5 LiveOps).
-- `lib/screens/yutnori_screen.dart` 의 가중치 랜덤 → 윷 4개 독립 던지기 (등 개수 = 결과) 로 통계적 정확도 확보.
-- 1초 tick `notifyListeners()` 가 widget 트리 전체 재빌드 → `Selector` 부분 watch 최적화.
-- TMP_Text 한국어 폰트: 정식 빌드 전 NotoSansKR 추가 (`assets/fonts/`).
-- Android Keystore 등록 (Play Console 업로드용).
-- Firebase Analytics + Crashlytics 연동 (Phase 5 LiveOps).
-- `flame` 패키지 도입 (스프라이트 애니메이션·게임 루프) — Phase 3 아트 디렉션 후.
+- `lib/screens/tteok_minigame_screen.dart` 박자 zone 폭 (0.20/0.40s) → V-01 사용자 테스트 후 튜닝
+- BPM 100~140 → 너무 빠르면 80~120
+- `lib/widgets/dokkaebi_character.dart` SVG fallback → 일러 sprite 또는 Spine animation
+- `audioplayers` 또는 `flame_audio` plugin 도입 + SFX 7종 + BGM 1곡
+- `lib/core/save_manager.dart` 단말 로컬 → 클라우드 (Firebase) — Phase 5
+- 1초 tick `notifyListeners()` → `Selector` 부분 watch 최적화 (PoC v2 는 박자 frame timer 만 사용해서 v1 보다 효율적)
+- Android Keystore (Play Console 업로드용)
+- Firebase Analytics + Crashlytics 연동 (Phase 5)
+- 미니게임 추가 시 `lib/data/minigame_meta.dart` 카탈로그 확장 + 화면 추가

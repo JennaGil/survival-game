@@ -41,15 +41,15 @@ What the owner finds fun in the reference game and wants to preserve:
 - **검토 로그**: `docs/<phase>/_reviews/<파일명>-review-<n>.md`
 
 ## Status
-- **Current Phase: Phase 2 완료 + PoC v2 (Flutter 전환 후) 검토 통과**
-- 완료: Phase 1 산출물 5종 ✅ / Phase 2 산출물 5종 ✅ (요구사항·GDD v0·스택결정·아키텍처·PoC워크플로우·runbook)
-- 검토 사이클: tech-architect r2 ✅ Approve / prototype-builder r1 ✅ Approve
-- PoC v2: `pocs/solbaram-flutter/` — Flutter Dart 12파일 + provider + shared_preferences
+- **Current Phase: Phase 2 v2 완료 (장르 재정의 후 PoC v2 검증 단계 진입)**
+- 완료: Phase 1 산출물 5종 ✅ / Phase 2 v2 산출물 ✅ (GDD 02a·02b / 미니게임 1page / 캐릭터·UX 4종 / Tech 03 + runbook)
+- **장르 재정의**: 방치형+미니게임 변주 → **한국 도깨비 미니게임 컬렉션** (마리오 파티 스타일). v0 GDD 는 spec heavy 실패로 폐기, 02a/02b 분리 작성
 - USP: "한국 도깨비/요괴 마을 키우기" / 마을명 placeholder: 솔바람골 (Solbaram Village)
-- 기술 스택: **Flutter 3.x + Dart 3.x + Provider + shared_preferences** (2026-04-26 Unity → Flutter 전환)
-- 이력: PoC v1 = Unity 6 였으나 GUI 셋업 부담으로 폐기 → Flutter 채택 (Agent autonomy 1차 기준)
-- 명시 product 요구사항: Android 출시 / 전연령층 / 단순귀엽심플 / Whiteout 클론 금지
-- **Next**: 사용자 `flutter run -d chrome` 실행 → 6개 디자인 가설 검증 (`docs/design/02-gdd-v0.md` 8.1) → GDD v0 → v1 iterate
+- 기술 스택: **Flutter 3.x + Dart 3.x + Provider + shared_preferences** (2026-04-26 Unity → Flutter 전환, Agent autonomy 1차 기준)
+- PoC v2: `pocs/solbaram-flutter/` — 떡 만들기 (박자 탭 게임) + 떡쇠 캐릭터 (4표정 sprite + SVG fallback) + 마을 메뉴 wrapper + 배경 2종 (Pollinations Flux 생성, AI 도깨비 시그니처는 chibi 한복 소년으로 표현 — V-04 결과 따라 LoRA 검토)
+- 새 에이전트: `character-ux-designer` 추가 (사용자 명시 — fun 의 50% 는 캐릭터·UX). game-designer 도 v2 보강 (Stage A/B/C / Fun audit / Less-is-more / Turn-by-turn)
+- 검토 사이클: game-designer v2 ✅ / character-ux-designer ✅ / prototype-builder v2 ✅ (rework 1줄 close)
+- **Next**: 사용자 `flutter run -d chrome` 실행 → V-01~V-06 검증 (`docs/design/02a-poc-gdd.md` 6장) → 결과 보고 후 GDD iterate or 미니게임 2종 추가
 
 ## How to use this repo with Claude
 - 새 세션 시작 시 이 파일이 자동 로드됨

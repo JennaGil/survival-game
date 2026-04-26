@@ -33,7 +33,19 @@ class VillageMenuScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: SafeArea(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 배경 sprite (missing 시 cream color fallback).
+          Image.asset(
+            'assets/backgrounds/village_solbaram.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) =>
+                Container(color: const Color(0xFFF5E6C8)),
+          ),
+          // 가독성 overlay — 텍스트 위에 cream 반투명.
+          Container(color: const Color(0xFFFFF8EC).withOpacity(0.55)),
+          SafeArea(
         child: Column(
           children: [
             // 1. 떡쇠 + 말풍선 영역.
@@ -63,6 +75,8 @@ class VillageMenuScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+        ],
       ),
     );
   }
