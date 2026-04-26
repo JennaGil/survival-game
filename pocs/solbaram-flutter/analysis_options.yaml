@@ -1,0 +1,9 @@
+include: package:flutter_lints/flutter.yaml
+
+# 추가 lint 규칙 (PoC 가독성 위주)
+linter:
+  rules:
+    prefer_const_constructors: true
+    prefer_const_literals_to_create_immutables: true
+    prefer_final_locals: true
+    avoid_print: false  # PoC 디버깅 편의를 위해 print 허용

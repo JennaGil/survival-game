@@ -41,13 +41,15 @@ What the owner finds fun in the reference game and wants to preserve:
 - **검토 로그**: `docs/<phase>/_reviews/<파일명>-review-<n>.md`
 
 ## Status
-- **Current Phase: Phase 2 완료 + PoC v1 생성 (GDD + 기술 스택 + PoC 코드)**
-- 완료: Phase 1 산출물 5종 ✅ / Phase 2 산출물 5종 ✅ (요구사항·GDD v0·스택결정·아키텍처·PoC워크플로우)
-- PoC v1: `pocs/solbaram-poc/` — Unity 6 C# 프로젝트 (방치형 루프 + 윷놀이 미니게임)
+- **Current Phase: Phase 2 완료 + PoC v2 (Flutter 전환 후) 검토 통과**
+- 완료: Phase 1 산출물 5종 ✅ / Phase 2 산출물 5종 ✅ (요구사항·GDD v0·스택결정·아키텍처·PoC워크플로우·runbook)
+- 검토 사이클: tech-architect r2 ✅ Approve / prototype-builder r1 ✅ Approve
+- PoC v2: `pocs/solbaram-flutter/` — Flutter Dart 12파일 + provider + shared_preferences
 - USP: "한국 도깨비/요괴 마을 키우기" / 마을명 placeholder: 솔바람골 (Solbaram Village)
-- 기술 스택: Unity 6000.0 LTS / C# / URP 2D / Android minSDK API 24
+- 기술 스택: **Flutter 3.x + Dart 3.x + Provider + shared_preferences** (2026-04-26 Unity → Flutter 전환)
+- 이력: PoC v1 = Unity 6 였으나 GUI 셋업 부담으로 폐기 → Flutter 채택 (Agent autonomy 1차 기준)
 - 명시 product 요구사항: Android 출시 / 전연령층 / 단순귀엽심플 / Whiteout 클론 금지
-- **Next**: Unity Hub 에서 `pocs/solbaram-poc/` 열기 → Play → 동작 확인 → GDD iterate (PoC 검증 항목 8개 기준)
+- **Next**: 사용자 `flutter run -d chrome` 실행 → 6개 디자인 가설 검증 (`docs/design/02-gdd-v0.md` 8.1) → GDD v0 → v1 iterate
 
 ## How to use this repo with Claude
 - 새 세션 시작 시 이 파일이 자동 로드됨
